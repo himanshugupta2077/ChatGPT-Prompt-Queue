@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatGPT Prompt Queue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --bg2: #141418;
+    --bg3: #1a1a20;
+    --border: #2a2a35;
+    --accent: #00ff88;
+    --accent-dim: rgba(0,255,136,0.12);
+    --accent-glow: rgba(0,255,136,0.25);
+    --text: #e8e8f0;
+    --text-dim: #6b6b80;
+    --text-mid: #a0a0b8;
+    --red: #ff4466;
+    --yellow: #ffcc44;
+    --blue: #4488ff;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    width: 400px;
+    min-height: 520px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 28px; height: 28px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: bold;
+  }
+  .header h1 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 0.3px;
+  }
+  .header-sub {
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .copy-all-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-mid);
+    font-size: 11px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .copy-all-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: rgba(68,136,255,0.08);
+  }
+  .copy-all-btn.success {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1;
+    padding: 9px 0;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.18s;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: var(--accent-dim);
+  }
+  .tab:hover:not(.active) { color: var(--text-mid); }
+
+  /* PANELS */
+  .panel { display: none; padding: 14px; }
+  .panel.active { display: block; }
+
+  /* QUEUE PANEL */
+  .sep-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 12px;
+  }
+  .sep-row label { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+  .sep-input {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    padding: 5px 8px;
+    outline: none;
+  }
+  .sep-input:focus { border-color: var(--accent); }
+
+  .textarea-wrap { position: relative; }
+  .prompt-textarea {
+    width: 100%;
+    height: 150px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    padding: 10px;
+    resize: vertical;
+    outline: none;
+    line-height: 1.5;
+    transition: border 0.18s;
+  }
+  .prompt-textarea:focus { border-color: var(--accent); }
+  .prompt-textarea::placeholder { color: var(--text-dim); }
+
+  .parse-hint {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .parse-hint span { color: var(--accent); }
+
+  /* QUEUE PREVIEW */
+  .queue-preview {
+    margin-top: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    max-height: 140px;
+    overflow-y: auto;
+  }
+  .queue-preview::-webkit-scrollbar { width: 4px; }
+  .queue-preview::-webkit-scrollbar-track { background: transparent; }
+  .queue-preview::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .queue-empty {
+    padding: 20px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 11px;
+  }
+  .queue-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .queue-item:last-child { border-bottom: none; }
+  .queue-item:hover { background: rgba(255,255,255,0.03); }
+  .q-num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    min-width: 20px;
+    margin-top: 1px;
+    opacity: 0.7;
+  }
+  .q-text {
+    font-size: 11px;
+    color: var(--text-mid);
+    line-height: 1.4;
+    flex: 1;
+    word-break: break-word;
+    white-space: pre-wrap;
+    max-height: 40px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .q-status {
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .q-status.pending { background: rgba(107,107,128,0.2); color: var(--text-dim); }
+  .q-status.sending { background: rgba(255,204,68,0.15); color: var(--yellow); }
+  .q-status.done { background: rgba(0,255,136,0.12); color: var(--accent); }
+  .q-status.active { background: rgba(255,204,68,0.15); color: var(--yellow); animation: pulse 1s infinite; }
+
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  /* CONTROLS */
+  .controls {
+    display: flex; gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    flex: 1;
+    padding: 9px 14px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    border: none;
+    transition: all 0.18s;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover:not(:disabled) { background: #00e87a; box-shadow: 0 0 16px var(--accent-glow); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-danger {
+    background: rgba(255,68,102,0.12);
+    border: 1px solid rgba(255,68,102,0.3);
+    color: var(--red);
+  }
+  .btn-danger:hover:not(:disabled) { background: rgba(255,68,102,0.2); }
+  .btn-danger:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* STATUS BAR */
+  .status-bar {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    font-size: 11px;
+    font-family: 'Share Tech Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+  }
+  .status-bar.idle { background: var(--bg3); color: var(--text-dim); border: 1px solid var(--border); }
+  .status-bar.running { background: rgba(255,204,68,0.08); color: var(--yellow); border: 1px solid rgba(255,204,68,0.25); }
+  .status-bar.done { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(0,255,136,0.3); }
+  .status-bar.error { background: rgba(255,68,102,0.08); color: var(--red); border: 1px solid rgba(255,68,102,0.25); }
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .status-bar.idle .status-dot { background: var(--text-dim); }
+  .status-bar.running .status-dot { background: var(--yellow); animation: pulse 0.8s infinite; }
+  .status-bar.done .status-dot { background: var(--accent); }
+  .status-bar.error .status-dot { background: var(--red); }
+
+  /* COPY PANEL */
+  .copy-panel-info {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .copy-panel-info h3 {
+    font-size: 12px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .copy-panel-info ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .copy-panel-info li {
+    font-size: 11px;
+    color: var(--text-mid);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.4;
+  }
+  .copy-panel-info li::before {
+    content: '▸';
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .big-copy-btn {
+    width: 100%;
+    padding: 12px;
+    background: rgba(68,136,255,0.1);
+    border: 1px solid rgba(68,136,255,0.3);
+    border-radius: var(--radius);
+    color: var(--blue);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .big-copy-btn:hover { background: rgba(68,136,255,0.18); box-shadow: 0 0 16px rgba(68,136,255,0.2); }
+  .big-copy-btn.success {
+    background: var(--accent-dim);
+    border-color: rgba(0,255,136,0.4);
+    color: var(--accent);
+  }
+
+  .copy-output {
+    margin-top: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--text-mid);
+    max-height: 200px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    display: none;
+  }
+  .copy-output.visible { display: block; }
+
+  /* SETTINGS PANEL */
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label {
+    font-size: 12px;
+    color: var(--text);
+  }
+  .setting-desc {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+  .setting-control { display: flex; align-items: center; gap: 8px; }
+  .num-input {
+    width: 56px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    padding: 5px 8px;
+    outline: none;
+    text-align: center;
+  }
+  .num-input:focus { border-color: var(--accent); }
+  .unit { font-size: 10px; color: var(--text-dim); }
+
+  /* TOGGLE */
+  .toggle { position: relative; width: 36px; height: 20px; cursor: pointer; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; inset: 0;
+    background: var(--border);
+    border-radius: 20px;
+    transition: 0.2s;
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    left: 3px; top: 3px;
+    background: var(--text-dim);
+    border-radius: 50%;
+    transition: 0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent-dim); border: 1px solid var(--accent); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(16px); background: var(--accent); }
+
+  /* FOOTER */
+  .footer {
+    padding: 8px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg2);
+  }
+  .footer-left { font-size: 9px; color: var(--text-dim); font-family: 'Share Tech Mono', monospace; }
+  .progress-wrap {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--text-dim);
+  }
+  .progress-bar {
+    width: 80px; height: 3px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">PQ</div>
+    <div>
+      <div class="header h1">Prompt Queue</div>
+      <div class="header-sub">ChatGPT Auto-Sender</div>
+    </div>
+  </div>
+  <button class="copy-all-btn" id="headerCopyBtn">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+    Copy Chats MD
+  </button>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="queue">Queue</div>
+  <div class="tab" data-tab="copy">Copy Chats</div>
+  <div class="tab" data-tab="settings">Settings</div>
+</div>
+
+<!-- QUEUE PANEL -->
+<div class="panel active" id="tab-queue">
+  <div class="sep-row">
+    <label>Separator:</label>
+    <input type="text" class="sep-input" id="separatorInput" value="---" maxlength="20" placeholder="e.g. ---">
+    <label style="font-size:10px;color:var(--text-dim);white-space:nowrap;">between prompts</label>
+  </div>
+
+  <div class="textarea-wrap">
+    <textarea class="prompt-textarea" id="promptInput" placeholder="Paste your prompts here...
+
+Write your first prompt here
+---
+Write your second prompt here
+---
+Write your third prompt here
+
+Use the separator above between each prompt."></textarea>
+  </div>
+  <div class="parse-hint">Detected: <span id="promptCount">0 prompts</span></div>
+
+  <div class="queue-preview" id="queuePreview">
+    <div class="queue-empty">Paste prompts above to preview queue →</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="startBtn">▶ Start Queue</button>
+    <button class="btn btn-danger" id="stopBtn" disabled>■ Stop</button>
+  </div>
+
+  <div class="status-bar idle" id="statusBar">
+    <div class="status-dot"></div>
+    <span id="statusText">Ready — paste prompts and click Start</span>
+  </div>
+</div>
+
+<!-- COPY PANEL -->
+<div class="panel" id="tab-copy">
+  <div class="copy-panel-info">
+    <h3>// COPY ALL CHATS AS MARKDOWN</h3>
+    <ul>
+      <li>Works on any ChatGPT conversation — old or new</li>
+      <li>Extracts all user + assistant messages</li>
+      <li>Formats as clean Markdown with roles labelled</li>
+      <li>Copied to clipboard — paste anywhere</li>
+    </ul>
+  </div>
+  <button class="big-copy-btn" id="copyChatsBtn">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+    Copy All Chats as Markdown
+  </button>
+  <div class="copy-output" id="copyOutput"></div>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div class="panel" id="tab-settings">
+  <div class="setting-row">
+    <div>
+      <div class="setting-label">Response wait timeout</div>
+      <div class="setting-desc">Max seconds to wait for ChatGPT to finish</div>
+    </div>
+    <div class="setting-control">
+      <input type="number" class="num-input" id="timeoutInput" value="120" min="10" max="600">
+      <span class="unit">sec</span>
+    </div>
+  </div>
+  <div class="setting-row">
+    <div>
+      <div class="setting-label">Delay between prompts</div>
+      <div class="setting-desc">Pause after response before sending next</div>
+    </div>
+    <div class="setting-control">
+      <input type="number" class="num-input" id="delayInput" value="2" min="0" max="30">
+      <span class="unit">sec</span>
+    </div>
+  </div>
+  <div class="setting-row">
+    <div>
+      <div class="setting-label">Auto-scroll to response</div>
+      <div class="setting-desc">Scroll down when new prompt sends</div>
+    </div>
+    <div class="setting-control">
+      <label class="toggle">
+        <input type="checkbox" id="autoScrollToggle" checked>
+        <div class="toggle-slider"></div>
+      </label>
+    </div>
+  </div>
+  <div class="setting-row">
+    <div>
+      <div class="setting-label">Show progress notification</div>
+      <div class="setting-desc">Toast notification on page when prompt sends</div>
+    </div>
+    <div class="setting-control">
+      <label class="toggle">
+        <input type="checkbox" id="toastToggle" checked>
+        <div class="toggle-slider"></div>
+      </label>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <span class="footer-left">v1.0 // chatgpt.com</span>
+  <div class="progress-wrap">
+    <span id="progressText"></span>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
