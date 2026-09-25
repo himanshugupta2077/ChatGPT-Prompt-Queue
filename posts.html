@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Post Analyzer — ChatGPT Prompt Queue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --bg2: #141418;
+    --bg3: #1a1a20;
+    --border: #2a2a35;
+    --accent: #00ff88;
+    --accent-dim: rgba(0,255,136,0.12);
+    --accent-glow: rgba(0,255,136,0.25);
+    --text: #e8e8f0;
+    --text-dim: #6b6b80;
+    --text-mid: #a0a0b8;
+    --red: #ff4466;
+    --yellow: #ffcc44;
+    --blue: #4488ff;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 32px; height: 32px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: bold;
+  }
+  .title { font-size: 15px; font-weight: 600; }
+  .subtitle {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+    margin-top: 2px;
+  }
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 24px;
+    display: grid;
+    gap: 16px;
+  }
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .card h2 {
+    font-size: 12px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    margin-bottom: 12px;
+  }
+  .info {
+    font-size: 13px;
+    color: var(--text-mid);
+    line-height: 1.5;
+  }
+  .info strong {
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .warn {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: rgba(255,204,68,0.08);
+    border: 1px solid rgba(255,204,68,0.25);
+    color: var(--yellow);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .btn {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    border: none;
+    transition: all 0.18s;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #00e87a;
+    box-shadow: 0 0 16px var(--accent-glow);
+  }
+  .btn-secondary {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text-mid);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: rgba(68,136,255,0.08);
+  }
+  .btn-danger {
+    background: rgba(255,68,102,0.12);
+    border: 1px solid rgba(255,68,102,0.3);
+    color: var(--red);
+  }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .field label {
+    font-size: 12px;
+    color: var(--text-dim);
+    min-width: 70px;
+  }
+  .input, .textarea {
+    flex: 1;
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    padding: 8px 10px;
+    outline: none;
+  }
+  .input:focus, .textarea:focus { border-color: var(--accent); }
+  .textarea {
+    min-height: 160px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+  .file-list {
+    margin-top: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    max-height: 180px;
+    overflow-y: auto;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+  }
+  .file-list-empty {
+    padding: 18px;
+    text-align: center;
+    color: var(--text-dim);
+  }
+  .file-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-mid);
+  }
+  .file-item:last-child { border-bottom: none; }
+  .file-item.skipped { opacity: 0.55; }
+  .chk-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text-mid);
+  }
+  .chk-row input { accent-color: var(--accent); }
+  .status-bar {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-bar.idle { background: var(--bg3); color: var(--text-dim); border: 1px solid var(--border); }
+  .status-bar.running { background: rgba(255,204,68,0.08); color: var(--yellow); border: 1px solid rgba(255,204,68,0.25); }
+  .status-bar.done { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(0,255,136,0.3); }
+  .status-bar.error { background: rgba(255,68,102,0.08); color: var(--red); border: 1px solid rgba(255,68,102,0.25); }
+  .status-bar.paused { background: rgba(255,204,68,0.1); color: var(--yellow); border: 1px solid rgba(255,204,68,0.35); }
+  .status-bar.paused .status-dot { background: var(--yellow); animation: pulse 0.8s infinite; }
+  .tag-chip {
+    display: inline-block;
+    padding: 1px 6px;
+    margin: 2px 3px 0 0;
+    border-radius: 4px;
+    font-size: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(0,255,136,0.25);
+  }
+  .tag-chip.sug {
+    background: rgba(255,204,68,0.1);
+    color: var(--yellow);
+    border-color: rgba(255,204,68,0.3);
+  }
+  .cat-id {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--blue);
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  }
+  .status-bar.idle .status-dot { background: var(--text-dim); }
+  .status-bar.running .status-dot { background: var(--yellow); animation: pulse 0.8s infinite; }
+  .status-bar.done .status-dot { background: var(--accent); }
+  .status-bar.error .status-dot { background: var(--red); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+  .muted { color: var(--text-dim); font-size: 11px; margin-top: 8px; }
+  .batch-log {
+    margin-top: 10px;
+    max-height: 220px;
+    overflow-y: auto;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--text-mid);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .batch-log:empty::before {
+    content: 'Batch log will appear here…';
+    color: var(--text-dim);
+  }
+  .batch-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    margin-top: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .batch-meta strong { color: var(--accent); }
+  .results-box {
+    margin-top: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .result-item {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .result-item:last-child { border-bottom: none; }
+  .rid {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--accent);
+    font-size: 11px;
+  }
+  .rsum {
+    color: var(--text-mid);
+    margin-top: 4px;
+    line-height: 1.4;
+    font-size: 12px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 800px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">PA</div>
+      <div>
+        <div class="title">Instagram Post Analyzer</div>
+        <div class="subtitle">Full-page workspace · survives folder picker</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <h2>// How this works</h2>
+      <div class="info">
+        This page is a real extension tab (not the tiny popup), so choosing a folder
+        will <strong>not</strong> close the UI. Pick one post folder from
+        <strong>media/</strong> (e.g. <strong>C3-FNPHMLGc</strong>), keep
+        <strong>chatgpt.com</strong> open in another tab, then analyze.
+      </div>
+      <div class="warn">
+        Chrome closes the toolbar popup when a file dialog opens — that is why this
+        workspace exists. Always pick files from this page.
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>// 1. Select media</h2>
+        <div class="row">
+          <button class="btn btn-secondary" id="pickFolderBtn" type="button">📁 Pick post folder</button>
+          <button class="btn btn-secondary" id="pickFilesBtn" type="button">🖼 Pick files</button>
+          <button class="btn btn-danger" id="clearSelectionBtn" type="button">Clear</button>
+        </div>
+        <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
+        <input type="file" id="filesInput" accept="image/*,video/*,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm" multiple hidden>
+        <div class="muted">Pick a single post folder (e.g. media/C3-FNPHMLGc). JPG, PNG, WEBP, MP4, etc. are all supported.</div>
+
+        <div class="field">
+          <label>Post ID</label>
+          <input class="input" type="text" id="postIdInput" placeholder="e.g. C3-FNPHMLGc">
+        </div>
+
+        <div class="file-list" id="fileList">
+          <div class="file-list-empty">No media selected yet</div>
+        </div>
+
+        <label class="chk-row">
+          <input type="checkbox" id="imagesOnlyToggle">
+          Images only (uncheck to also send videos from the folder)
+        </label>
+        <label class="chk-row">
+          <input type="checkbox" id="includeTaxonomyToggle" checked>
+          Append controlled taxonomy to prompt (required for category_id + tags)
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>// 2. Prompt</h2>
+        <textarea class="textarea" id="analysisPromptInput" placeholder="Analysis prompt…"></textarea>
+        <div class="muted">Schema: category_id + controlled tags + suggested_tags + metadata. Taxonomy is always appended when the toggle is on.</div>
+      </div>
+    </div>
+
+    <div class="card" id="categoryPauseCard" style="display:none; border-color: rgba(255,204,68,0.45);">
+      <h2>// Category decision required</h2>
+      <div class="info" id="categoryPauseInfo">
+        Batch is paused — the model requested a new top-level category. Choose how to continue.
+      </div>
+      <div class="warn" id="categoryPauseDetails" style="margin-top:10px"></div>
+      <div class="field" style="margin-top:12px">
+        <label>Map to</label>
+        <select class="input" id="categoryExistingSelect"></select>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn-primary" id="categoryApproveBtn" type="button">✓ Approve new category</button>
+        <button class="btn btn-secondary" id="categoryMapBtn" type="button">Map to selected</button>
+        <button class="btn btn-secondary" id="categoryOtherBtn" type="button">Use other</button>
+      </div>
+      <div class="muted" style="margin-top:8px">
+        Approving adds the category to the stored taxonomy for future posts. Mapping / other keeps the controlled list unchanged. Tags that are not in the vocabulary stay in suggested_tags for later review.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>// 3. Run (single post)</h2>
+      <div class="row">
+        <button class="btn btn-primary" id="runOnePostBtn" type="button">▶ Analyze 1 post</button>
+        <button class="btn btn-secondary" id="openChatGptBtn" type="button">Open ChatGPT tab</button>
+      </div>
+      <div class="status-bar idle" id="postsStatusBar">
+        <div class="status-dot"></div>
+        <span id="postsStatusText">Ready — pick a post folder, then analyze</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>// 3b. Batch (localhost — no folder picker)</h2>
+      <div class="info">
+        <strong>Manual:</strong> run <code style="color:var(--accent)">node server/batch-server.js</code>,
+        keep ChatGPT logged in, then Start batch. If not logged in, the batch waits.
+        <br><strong>Unattended:</strong>
+        <code style="color:var(--accent)">cd server && npm run orchestrate</code>
+        (launches Chrome + extension + server).
+        Processes <strong>5 posts per chunk</strong>, closes the ChatGPT tab between chunks.
+        A new run retries failed posts and empty ChatGPT replies.
+        File-upload limit stops sending until the next run.
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn-primary" id="startBatchBtn" type="button">▶ Start batch (localhost)</button>
+        <button class="btn btn-danger" id="stopBatchBtn" type="button" disabled>■ Stop batch</button>
+        <button class="btn btn-secondary" id="refreshBatchStatusBtn" type="button">↻ Status</button>
+      </div>
+      <div class="batch-meta" id="batchMeta">
+        <span>Server: <strong id="batchServerState">—</strong></span>
+        <span>Queue: <strong id="batchQueueState">—</strong></span>
+        <span>Batch: <strong id="batchRunState">idle</strong></span>
+        <span>Current: <strong id="batchCurrentPost">—</strong></span>
+      </div>
+      <div class="batch-log" id="batchLog" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h2>// 4. Saved results</h2>
+      <div class="row">
+        <button class="btn btn-secondary" id="exportResultsBtn" type="button">⬇ Export JSON</button>
+        <button class="btn btn-secondary" id="clearResultsBtn" type="button">🗑 Clear saved</button>
+        <span class="muted" style="margin:0">Saved: <strong id="resultsCount" style="color:var(--accent)">0</strong></span>
+      </div>
+      <div class="results-box" id="resultsList">
+        <div class="file-list-empty">No analyses saved yet</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="defaults.js"></script>
+  <script src="posts.js"></script>
+</body>
+</html>

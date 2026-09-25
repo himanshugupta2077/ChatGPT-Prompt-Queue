@@ -1,0 +1,20 @@
+{
+  "name": "chatgpt-prompt-queue-batch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local batch API + Option A Chrome orchestrator for Instagram post → ChatGPT analysis",
+  "main": "batch-server.js",
+  "scripts": {
+    "start": "node batch-server.js",
+    "server": "node batch-server.js",
+    "orchestrate": "node orchestrator.js",
+    "batch": "node orchestrator.js",
+    "dry-run": "node orchestrator.js --dry-run"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

@@ -1,10 +1,18 @@
 {
   "manifest_version": 3,
   "name": "ChatGPT Prompt Queue",
-  "version": "1.0.0",
-  "description": "Queue multiple prompts, auto-send after each response, and copy all chats as Markdown.",
-  "permissions": ["activeTab", "scripting", "storage", "clipboardWrite"],
-  "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
+  "version": "1.2.0",
+  "description": "Analyze Instagram post folders via ChatGPT, queue prompts, save JSON results, and export.",
+  "permissions": ["activeTab", "scripting", "storage", "clipboardWrite", "tabs"],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "http://127.0.0.1:3847/*",
+    "http://localhost:3847/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
@@ -16,7 +24,7 @@
   "content_scripts": [
     {
       "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
-      "js": ["content.js"],
+      "js": ["defaults.js", "content.js"],
       "run_at": "document_idle"
     }
   ],

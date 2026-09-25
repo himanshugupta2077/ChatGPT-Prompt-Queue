@@ -23,6 +23,7 @@ chrome.storage.local.get(settingIds, (vals) => {
 });
 settingIds.forEach(id => {
   const el = document.getElementById(id);
+  if (!el) return;
   const event = el.type === 'checkbox' ? 'change' : 'input';
   el.addEventListener(event, () => {
     chrome.storage.local.set({ [id]: el.type === 'checkbox' ? el.checked : el.value });
@@ -161,7 +162,97 @@ chrome.runtime.onMessage.addListener((msg) => {
       resetUI();
     }
   }
+
 });
+
+// ─── POSTS: open full-page workspace (popup dies on file picker) ──────────────
+function setPostsStatus(type, text) {
+  const bar = document.getElementById('postsStatusBar');
+  const textEl = document.getElementById('postsStatusText');
+  if (!bar || !textEl) return;
+  bar.className = `status-bar ${type}`;
+  textEl.textContent = text;
+}
+
+function loadSavedResults() {
+  chrome.storage.local.get(['postAnalyses'], (vals) => {
+    renderResults(vals.postAnalyses || []);
+  });
+}
+
+function renderResults(list) {
+  const countEl = document.getElementById('resultsCount');
+  const box = document.getElementById('resultsList');
+  if (countEl) countEl.textContent = String(list.length);
+  if (!box) return;
+
+  if (!list.length) {
+    box.innerHTML = '<div class="queue-empty">No analyses saved yet</div>';
+    return;
+  }
+
+  const sorted = list.slice().sort((a, b) => (b.analyzedAt || '').localeCompare(a.analyzedAt || ''));
+  box.innerHTML = sorted.map((item) => {
+    const summary = item.analysis?.summary || item.error || '(no summary)';
+    const short = summary.length > 120 ? summary.slice(0, 120) + '…' : summary;
+    return `<div class="result-item">
+      <div class="rid">${escapeHtml(item.postId || '?')} · ${escapeHtml((item.analyzedAt || '').slice(0, 19).replace('T', ' '))}</div>
+      <div class="rsum">${escapeHtml(short)}</div>
+    </div>`;
+  }).join('');
+}
+
+function exportResults() {
+  chrome.storage.local.get(['postAnalyses'], (vals) => {
+    const list = vals.postAnalyses || [];
+    if (!list.length) {
+      setPostsStatus('error', 'Nothing to export yet');
+      return;
+    }
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      count: list.length,
+      results: list,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `instagram-post-analyses-${Date.now()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setPostsStatus('done', `Exported ${list.length} analysis result(s)`);
+  });
+}
+
+function clearResults() {
+  if (!confirm('Clear all saved post analyses from the extension?')) return;
+  chrome.storage.local.set({ postAnalyses: [] }, () => {
+    renderResults([]);
+    setPostsStatus('idle', 'Saved analyses cleared');
+  });
+}
+
+async function openPostsWorkspace() {
+  const url = chrome.runtime.getURL('posts.html');
+  // Reuse existing workspace tab if already open
+  const existing = await chrome.tabs.query({ url });
+  if (existing.length) {
+    await chrome.tabs.update(existing[0].id, { active: true });
+    if (existing[0].windowId) {
+      await chrome.windows.update(existing[0].windowId, { focused: true });
+    }
+  } else {
+    await chrome.tabs.create({ url });
+  }
+  // Popup will close when focus moves to the new tab — that's fine
+}
+
+document.getElementById('openPostsWorkspaceBtn')?.addEventListener('click', openPostsWorkspace);
+document.getElementById('exportResultsBtn')?.addEventListener('click', exportResults);
+document.getElementById('clearResultsBtn')?.addEventListener('click', clearResults);
+loadSavedResults();
 
 // ─── COPY CHATS ───────────────────────────────────────────────────────────────
 async function copyChats(btn) {

@@ -447,6 +447,119 @@
     transition: width 0.4s ease;
     width: 0%;
   }
+
+  /* POSTS PANEL */
+  .posts-info {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    color: var(--text-mid);
+    line-height: 1.45;
+  }
+  .posts-info strong { color: var(--accent); font-family: 'Share Tech Mono', monospace; }
+  .file-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .file-row .btn { flex: 1; padding: 8px 10px; font-size: 11px; }
+  .btn-secondary {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text-mid);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: rgba(68,136,255,0.08);
+  }
+  .post-id-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .post-id-row label { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+  .post-id-input {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    padding: 6px 8px;
+    outline: none;
+  }
+  .post-id-input:focus { border-color: var(--accent); }
+  .file-list {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    max-height: 90px;
+    overflow-y: auto;
+    margin-bottom: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+  }
+  .file-list-empty {
+    padding: 14px;
+    text-align: center;
+    color: var(--text-dim);
+  }
+  .file-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-mid);
+  }
+  .file-item:last-child { border-bottom: none; }
+  .file-item .fname { word-break: break-all; }
+  .file-item .fmeta { color: var(--text-dim); white-space: nowrap; }
+  .file-item.skipped { opacity: 0.55; }
+  .prompt-textarea.posts-prompt { height: 100px; }
+  .results-box {
+    margin-top: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    max-height: 140px;
+    overflow-y: auto;
+  }
+  .results-box .queue-empty { padding: 14px; }
+  .result-item {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .result-item:last-child { border-bottom: none; }
+  .result-item .rid {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--accent);
+    font-size: 10px;
+  }
+  .result-item .rsum {
+    color: var(--text-mid);
+    margin-top: 3px;
+    line-height: 1.35;
+    max-height: 34px;
+    overflow: hidden;
+  }
+  .chk-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 10px;
+    font-size: 11px;
+    color: var(--text-mid);
+  }
+  .chk-row input { accent-color: var(--accent); }
+  .muted { color: var(--text-dim); font-size: 10px; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -466,13 +579,43 @@
 </div>
 
 <div class="tabs">
-  <div class="tab active" data-tab="queue">Queue</div>
-  <div class="tab" data-tab="copy">Copy Chats</div>
+  <div class="tab active" data-tab="posts">Posts</div>
+  <div class="tab" data-tab="queue">Queue</div>
+  <div class="tab" data-tab="copy">Copy</div>
   <div class="tab" data-tab="settings">Settings</div>
 </div>
 
+<!-- POSTS PANEL — launches full-page workspace (popup dies on file picker) -->
+<div class="panel active" id="tab-posts">
+  <div class="posts-info">
+    Chrome <strong>closes this popup</strong> when a folder picker opens.
+    Use the full-page workspace instead — it stays open while you pick
+    <strong>media/</strong> folders and run analysis.
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="openPostsWorkspaceBtn" type="button">
+      Open Post Analyzer workspace
+    </button>
+  </div>
+
+  <div class="status-bar idle" id="postsStatusBar" style="margin-top:12px;">
+    <div class="status-dot"></div>
+    <span id="postsStatusText">Workspace opens in a new tab</span>
+  </div>
+
+  <div class="controls" style="margin-top:10px;">
+    <button class="btn btn-secondary" id="exportResultsBtn" type="button">⬇ Export JSON</button>
+    <button class="btn btn-secondary" id="clearResultsBtn" type="button">🗑 Clear saved</button>
+  </div>
+  <div class="parse-hint" style="margin-top:6px;">Saved analyses: <span id="resultsCount">0</span></div>
+  <div class="results-box" id="resultsList">
+    <div class="queue-empty">No analyses saved yet</div>
+  </div>
+</div>
+
 <!-- QUEUE PANEL -->
-<div class="panel active" id="tab-queue">
+<div class="panel" id="tab-queue">
   <div class="sep-row">
     <label>Separator:</label>
     <input type="text" class="sep-input" id="separatorInput" value="---" maxlength="20" placeholder="e.g. ---">
@@ -574,7 +717,7 @@ Use the separator above between each prompt."></textarea>
 </div>
 
 <div class="footer">
-  <span class="footer-left">v1.0 // chatgpt.com</span>
+  <span class="footer-left">v1.1 // chatgpt.com</span>
   <div class="progress-wrap">
     <span id="progressText"></span>
     <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
