@@ -16,3 +16,5 @@ server/node_modules/
 *~
 .idea/
 .vscode/
+# Local runtime output and downloaded models
+/data/*.bak*
